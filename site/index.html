@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리 반 탐구가 한 책장에</title>
+  <script>
+    // 모드 정하기
+    // - 그냥 열면 발표 모드
+    // - 휴대폰처럼 좁거나 손가락으로 쓰는 화면은 방향키가 없으므로 복습 모드
+    // - 주소 뒤에 ?mode=present 또는 ?mode=review 를 붙이면 언제나 그 모드
+    // - 노트북에서 파일로 바로 열면(file:) 창 크기와 상관없이 발표 모드
+    (function () {
+      var asked = new URLSearchParams(location.search).get("mode");
+      var isFile = location.protocol === "file:";
+      var phoneLike = !isFile && window.matchMedia &&
+        (matchMedia("(max-width: 799px)").matches || matchMedia("(pointer: coarse)").matches);
+      var mode = asked === "present" || asked === "review" ? asked : (phoneLike ? "review" : "present");
+      // hosted: 인터넷 주소로 열린 경우. 이때만 "스크롤해서 읽기" 안내를 보인다
+      document.documentElement.className = mode + (isFile ? "" : " hosted");
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="stage" id="stage">
+  <!--
+    장면 하나 = <section class="scene …" id="…" data-part="…" data-label="…">
+    - data-part: 0 여는 장면, 1~4 각 부, end 마무리. 부의 색과 진행 표시 이름이 여기서 정해진다
+    - data-label: 진행 표시와 인쇄본(발표자용)에 쓰는 장면 이름
+    - <aside class="notes">: 발표자 메모 (발표 모드에서 N 키, 복습 모드에서는 보이지 않음)
+    - present-only / review-only: 한쪽 모드에서만 보이는 요소. 장면 전체에 review-only를 붙이면 복습 모드 전용 장면
+    - 주소·코드·발표 정보는 모두 data.js 에 있다
+  -->
+
+    <!-- ================= 여는 장면 ================= -->
+
+    <!-- 표지: 오른쪽 책등 넷은 data.js 의 parts 에서 만들어진다 -->
+    <section class="scene cover" id="cover" data-part="0" data-label="표지" data-rail="off">
+      <div class="cover-head">
+        <p class="cover-event">
+          <span data-bind="talk.event"></span>
+          <span class="cover-track" data-bind="talk.track" data-hide-empty="talk.track"></span>
+        </p>
+        <dl class="cover-meta">
+          <div data-hide-empty="talk.date"><dt>일시</dt><dd data-bind="talk.date"></dd></div>
+          <div data-hide-empty="talk.time"><dt>시간</dt><dd data-bind="talk.time"></dd></div>
+          <div data-hide-empty="talk.room"><dt>장소</dt><dd data-bind="talk.room"></dd></div>
+        </dl>
+      </div>
+      <div class="cover-main">
+        <h1 class="cover-title" data-bind="talk.title" data-split=":" data-fit="124,84,520"></h1>
+        <p class="cover-lead" data-bind="talk.subtitle" data-hide-empty="talk.subtitle"></p>
+      </div>
+      <p class="cover-speaker">
+        <strong data-bind="talk.speaker"></strong>
+        <span data-hide-empty="talk.org">(<span data-bind="talk.org"></span>)</span>
+      </p>
+      <ol class="parts-band present-only" data-parts-band></ol>
+      <aside class="notes">
+        <p>단축키: ← → 이동, F 전체 화면, N 메모 표시/숨김, 숫자 1~4 각 부의 첫 장면, Home·End 처음·끝.</p>
+        <p>2부 "책이 꽂히는 순간" 장면에서는 스페이스바가 승인 단추입니다. 영상 장면에서는 스페이스바로 재생하고 멈춥니다.</p>
+      </aside>
+    </section>
+
+    <!-- 강사 소개 -->
+    <section class="scene std speaker" id="speaker" data-part="0" data-label="강사 소개">
+      <figure class="speaker-photo">
+        <img src="img/speaker.jpg" alt="흰 가운을 입은 알파카 캐릭터, 알파카쌤">
+      </figure>
+      <div class="speaker-body">
+        <p class="kicker">강사 소개</p>
+        <h2 class="speaker-name" data-bind="talk.speaker"></h2>
+        <p class="speaker-org" data-bind="talk.org" data-hide-empty="talk.org"></p>
+        <ul class="dash-list">
+          <li>2025 AI·SW 인재정책 유공 과학기술정보통신부장관표창</li>
+          <li>「서울과학교육」 정기 간행물 기획 및 편집위원</li>
+          <li>2024 ~ 서울시교육청 과학선도교원 및 AI 선도교사</li>
+          <li>과학실험 및 안전, AI 및 디지털 활용 연수 강사</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 오늘의 순서: data.js 의 parts 로 책 네 권이 만들어진다. 누르면 그 부로 간다 -->
+    <section class="scene agenda" id="agenda" data-part="0" data-label="오늘의 순서">
+      <h2 class="scene-title">오늘의 순서</h2>
+      <p class="lead review-only">세 부로 나누어 이야기하고, 끝으로 직접 해 봅니다. 칸을 누르면 그 부로 이동합니다.</p>
+      <div class="agenda-grid" data-agenda></div>
+      <aside class="notes">
+        <p>칸을 누르거나 숫자 키 1~4를 누르면 그 부의 첫 장면으로 건너뜁니다.</p>
+        <p>1~3부는 다섯 차시 수업을 만들기, 모으기, 함께 읽기로 묶은 것입니다. 4부는 참여자가 직접 들어와 보는 시간입니다.</p>
+      </aside>
+    </section>
+
+    <!-- ================= 1부. 만들기 ================= -->
+
+    <!-- 1부 1. 한 줄 소개 -->
+    <section class="scene field-scene part-open" id="p1-open" data-part="1" data-label="한 줄 소개">
+      <header class="open-head" data-part-head></header>
+      <p class="open-line">
+        <span class="open-not">교과서를 읽고 이해하는 독자가 아니라,</span>
+        <strong>개념을 설명하는 책을 만드는 저자입니다</strong>
+      </p>
+      <p class="open-from">목표는 "멋진 앱"이 아니라 과학 개념을 정확히 설명하는 책입니다</p>
+      <p class="para review-only">학생 모둠이 과학 원리를 담은 시뮬레이션을 생성형 AI와 함께 만들고, 틀린 곳을 직접 고쳐 우리 반 책장에 "출간"합니다. 화려하지 않아도 개념이 정확하고 만든 의도가 분명하면 훌륭한 책입니다.</p>
+      <aside class="notes">
+        <p>세 가지 원칙: 변인으로 보기, AI를 의심하기, Talk Log 남기기. "AI가 만들었으니 맞겠지"가 아니라 "내가 확인했으니 맞다"가 되게 합니다.</p>
+        <p>학생의 결과물은 공책과 시험지(선생님만 봄)가 아니라 책장에 공개되는 책(친구들이 읽고 리뷰)입니다.</p>
+      </aside>
+    </section>
+
+    <!-- 1부 2. 다섯 차시: 책등 다섯 권. 색은 오늘의 부 색 (1~3차시 만들기, 4차시 모으기, 5차시 함께 읽기) -->
+    <section class="scene std lessons-scene" id="p1-flow" data-part="1" data-label="다섯 차시">
+      <h2 class="scene-title">다섯 번의 수업으로 책 한 권을 출간합니다</h2>
+      <ol class="lessons">
+        <li data-part="1"><span class="l-num">1<small>차시</small></span><strong>기획</strong><span class="l-do">선생님 책 3권을 조작하며 변인과 원리 찾기</span></li>
+        <li data-part="1"><span class="l-num">2<small>차시</small></span><strong>집필</strong><span class="l-do">기획서 쓰고, 모둠 프롬프트로 첫 결과물 만들기</span></li>
+        <li data-part="1"><span class="l-num">3<small>차시</small></span><strong>편집과 교정</strong><span class="l-do">과학 오류를 찾아 Talk Log로 고치기</span></li>
+        <li data-part="2"><span class="l-num">4<small>차시</small></span><strong>출간</strong><span class="l-do">출판 의뢰하고 우리 책을 책장에 꽂기</span></li>
+        <li data-part="3"><span class="l-num">5<small>차시</small></span><strong>북 페어</strong><span class="l-do">친구들의 책을 읽고 리뷰 남기기</span></li>
+      </ol>
+      <ul class="lesson-groups present-only">
+        <li data-part="1" style="--span: 3"><a data-goto-part="1" href="#">1부 만들기</a></li>
+        <li data-part="2" style="--span: 1"><a data-goto-part="2" href="#">2부 모으기</a></li>
+        <li data-part="3" style="--span: 1"><a data-goto-part="3" href="#">3부 함께 읽기</a></li>
+      </ul>
+      <p class="para review-only">오늘은 이 다섯 차시를 만들기(1~3차시), 모으기(4차시), 함께 읽기(5차시)로 묶어 이야기합니다. 다섯 차시 내내 무엇을 바꾸면(조작) 무엇이 달라지고(결과) 무엇을 같게 하는가(통제)라는 같은 틀로 읽고, 설계하고, 고칩니다.</p>
+      <aside class="notes">
+        <p>차시마다 학생 책(16쪽)과 사이트를 함께 씁니다. 3차시(편집과 교정)가 가장 어렵습니다.</p>
+        <p>시간이 빠듯하면 2차시를 두 시간으로 나눠도 됩니다(기획서·친구 의견 / 모둠 합의·프롬프트).</p>
+      </aside>
+    </section>
+
+    <!-- 1부 3. 활동지에서 모둠이 함께 쓰는 프롬프트 -->
+    <section class="scene std shot-scene" id="p1-prompt" data-part="1" data-label="모둠 프롬프트">
+      <h2 class="scene-title">네 칸을 채우면 프롬프트가 됩니다</h2>
+      <div class="shot-row">
+        <button type="button" class="zoomable shot" data-zoom="img/screen-worksheet.jpg" data-caption="학생 활동지 2차시. 우리 모둠의 선택 네 칸과 완성한 프롬프트 칸">
+          <img src="img/screen-worksheet.jpg" alt="학생 활동지 2차시 화면. 역할, 주제, 대상, 기능 네 칸과 그 오른쪽의 프롬프트 칸" loading="lazy">
+        </button>
+        <ul class="dash-list shot-points">
+          <li>역할, 주제, 대상, 기능을 모둠이 합의해 채웁니다</li>
+          <li>같은 모둠은 활동지의 한 칸을 함께 씁니다</li>
+          <li>완성한 프롬프트는 복사해 AI에게 그대로 붙여 넣습니다</li>
+        </ul>
+      </div>
+      <p class="para review-only">활동지에서는 같은 반, 같은 모둠 번호끼리 한 칸을 함께 씁니다. 한 명이 쓰면 모두의 화면에 보입니다. 프롬프트 맨 앞에 "중학교 과학 수업에서 쓰는 교육용 웹 애플리케이션"이라고 목적과 대상을 밝히면 AI가 더 잘 알아듣습니다. 그림을 누르면 크게 보입니다.</p>
+      <aside class="notes">
+        <p>예시(교사용 책자 14쪽 「보온병 설계실」): 역할 "너는 중학교 과학 선생님이자 웹 시뮬레이션 개발자야." 주제 "열의 이동(전도)과 단열. 컵을 감싼 재료의 두께에 따라 물이 식는 빠르기." 대상 "중학교 1학년, 보통." 기능 "두께 슬라이더 1~5cm, 냉각 시작·리셋 단추, 시간-온도 그래프, 두 컵 나란히 비교, 처음 온도와 물 양은 고정."</p>
+        <p>한 학생이 혼자 쓰고 나머지는 구경하기 쉽습니다. 네 칸을 모둠원이 하나씩 맡게 하면 합의가 살아납니다. 기능 칸에는 통제 변인(고정할 것)을 꼭 넣게 합니다.</p>
+      </aside>
+    </section>
+
+    <!-- 1부 4. AI가 틀린 곳 찾아 고치기: 수정 프롬프트 한 편을 문장별로 -->
+    <section class="scene std list-scene" id="p1-fix" data-part="1" data-label="오류 고치기">
+      <h2 class="scene-title">AI가 틀린 곳을 찾아 고칩니다</h2>
+      <p class="lead">"이상해, 고쳐 줘" 대신 무엇이, 왜, 어떻게 되어야 하는지 씁니다</p>
+      <ol class="row-list">
+        <li><strong>두께가 두꺼울수록 열이 천천히 빠져나가야 해</strong><span>왜</span></li>
+        <li><strong>지금은 두께를 바꿔도 그래프 기울기가 같으니</strong><span>무엇이</span></li>
+        <li><strong>두께가 클수록 온도가 천천히 내려가도록 고쳐 줘</strong><span>어떻게</span></li>
+        <li><strong>나머지 화면은 그대로 둬</strong><span>한 번에 하나씩</span></li>
+      </ol>
+      <p class="list-more">「보온병 설계실」 첫 결과물에서 두께를 바꿔도 그래프가 똑같았던 모둠의 수정 프롬프트입니다. 교사용 책자 16쪽의 예시입니다.</p>
+      <p class="para review-only">AI가 만든 시뮬레이션은 그럴듯해 보여도 과학적으로 틀릴 수 있습니다. 3차시는 AI가 틀린 곳을 학생이 교과서 개념으로 찾아 고치는 시간입니다. 과학 오류를 먼저 고치고 기능은 그다음에 더합니다. 보낸 프롬프트와 달라진 점은 Talk Log로 남겨 평가의 근거로 씁니다.</p>
+      <aside class="notes">
+        <p>학생 책 10쪽 점검 네 가지: 조작 검증, 통제 검증, 측정 검증, 원리 검증. 체크가 안 된 칸이 고칠 거리입니다.</p>
+        <p>AI가 고칠 때마다 잘 되던 부분까지 바꾸는 일이 많습니다. 수정 프롬프트 끝에 "나머지는 그대로 둬"를 꼭 넣게 합니다. 보통 2~3번이면 충분합니다.</p>
+      </aside>
+    </section>
+
+    <!-- ================= 2부. 모으기 ================= -->
+
+    <!-- 2부 1. 한 줄 소개: 누가 무엇을 -->
+    <section class="scene field-scene part-open" id="p2-open" data-part="2" data-label="한 줄 소개">
+      <header class="open-head" data-part-head></header>
+      <p class="open-sub">선생님이 승인하면 우리 반 책장에 바로 꽂힙니다</p>
+      <div class="open-pair">
+        <p><span class="who">학생은</span><span>출판 의뢰서를 써서 보냅니다</span></p>
+        <p><span class="who">선생님은</span><span>확인하고 승인합니다</span></p>
+      </div>
+      <p class="open-from">학생 이름은 받지 않고 학번만 씁니다. 모둠원 학번은 선생님에게만 보입니다</p>
+      <p class="para review-only">출판 의뢰서에는 공동작가 필명, 책 제목, 개발자의 의도, 시뮬레이션 링크, 사용 방법, 관련 과학 개념을 씁니다. 모둠에서 한 사람만 보내고, 보내기 전에 모둠원 모두가 책장에 공개하는 데 동의했는지 확인합니다.</p>
+      <aside class="notes">
+        <p>출판 의뢰서 칸 순서는 학생 책 14쪽 초안과 같습니다. 사이트에는 2학년 3반이 먼저 골라져 있으니 학년·반을 꼭 우리 반으로 바꾸게 합니다.</p>
+      </aside>
+    </section>
+
+    <!-- 2부 2. 탐구 앱 → 활동지 → 책장 -->
+    <section class="scene std cards chain" id="p2-chain" data-part="2" data-label="하나로 이어지는 흐름">
+      <h2 class="scene-title">탐구 앱, 활동지, 책장이 하나로 이어집니다</h2>
+      <div class="card-grid">
+        <article class="card">
+          <img class="card-img" src="img/screen-app.jpg" alt="탐구 앱 화면. 두 컵의 온도가 내려가는 그래프" loading="lazy">
+          <div class="card-body">
+            <p class="card-top"><strong>탐구 앱</strong><span class="chip">공유 링크</span></p>
+            <p class="card-q">AI와 함께 만든 시뮬레이션</p>
+            <p class="card-desc">만들고 고친 뒤 공유 링크를 만듭니다.</p>
+          </div>
+        </article>
+        <article class="card">
+          <img class="card-img" src="img/screen-worksheet.jpg" alt="학생 활동지 화면. 모둠이 함께 쓰는 칸" loading="lazy">
+          <div class="card-body">
+            <p class="card-top"><strong>활동지</strong><span class="chip">모둠이 함께</span></p>
+            <p class="card-q">프롬프트와 링크를 남기는 곳</p>
+            <p class="card-desc">보낸 말과 달라진 점이 Talk Log로 남습니다.</p>
+          </div>
+        </article>
+        <article class="card">
+          <img class="card-img" src="img/screen-shelf.jpg" alt="책장 화면. 윗줄은 선생님 예시, 아랫줄은 반 서가" loading="lazy">
+          <div class="card-body">
+            <p class="card-top"><strong>책장</strong><span class="chip">승인 뒤 공개</span></p>
+            <p class="card-q">링크가 책이 되어 꽂히는 곳</p>
+            <p class="card-desc">출판 의뢰서에 링크를 담아 보냅니다.</p>
+          </div>
+        </article>
+      </div>
+      <p class="para review-only">탐구 앱 그림은 선생님 예시 책 「단열 재료 비교」입니다. 학생 모둠의 결과물은 AI와 대화하며 만든 시뮬레이션이고, 공유 링크로 엽니다. 활동지 맨 위 칸에 그 링크를 붙이면 모둠 모두가 같은 결과물을 보고, 출판 의뢰서에 담아 보내면 책장에서 책이 됩니다.</p>
+      <aside class="notes">
+        <p>탐구 앱 그림은 선생님 예시 책 「단열 재료 비교」입니다. 책장 그림은 미리보기 책장(예시 자료)입니다.</p>
+        <p>공유 링크가 시크릿 창에서 열리는지까지 3차시에 확인해 두어야 4차시 출판 의뢰가 막히지 않습니다.</p>
+      </aside>
+    </section>
+
+    <!-- 2부 3. 책이 꽂히는 순간: 스페이스바나 승인 단추로 움직임을 보여 준다 -->
+    <section class="scene std publish" id="p2-publish" data-part="2" data-label="책이 꽂히는 순간" data-play>
+      <div class="title-row">
+        <h2 class="scene-title">승인하면 책장에 꽂힙니다</h2>
+        <p class="lead">새로 고침 하지 않아도 저절로 나타납니다</p>
+      </div>
+      <div class="request">
+        <p class="request-where">
+          <span>선생님 화면</span>
+          <strong><span class="st-wait">승인 대기 1</span><span class="st-done">승인됨</span></strong>
+        </p>
+        <p class="request-book">
+          <strong>보온병 설계실</strong>
+          <span>공동작가 필명 열전도 탐정단</span>
+        </p>
+        <ul class="request-chips" aria-label="관련 과학 개념">
+          <li>열의 이동</li><li>전도</li><li>단열</li><li>열평형</li>
+        </ul>
+        <button type="button" class="btn play-trigger" aria-pressed="false"><span class="st-wait">승인</span><span class="st-done">처음으로</span></button>
+      </div>
+      <figure class="shelf-shot play-stage">
+        <div class="shelf-frame">
+          <img class="shelf-base" src="img/shelf-before.png" alt="미리보기 책장의 2학년 3반 서가. 책 네 권이 꽂혀 있고 다섯째 자리가 비어 있습니다">
+          <img class="shelf-count" src="img/shelf-count.png" alt="" aria-hidden="true">
+          <img class="shelf-settled" src="img/shelf-newbook.png" alt="" aria-hidden="true">
+          <img class="shelf-book" src="img/shelf-book.png" alt="" aria-hidden="true">
+          <span class="shelf-mark" aria-hidden="true">방금 꽂힌 책</span>
+        </div>
+        <figcaption>
+          <span>미리보기 책장으로 보여 드리는 예시입니다</span>
+          <span class="play-hint present-only">스페이스바를 누르면 승인합니다</span>
+        </figcaption>
+      </figure>
+      <p class="sr-only play-live" aria-live="polite" data-done="「보온병 설계실」이 2학년 3반 서가 다섯째 자리에 꽂혔습니다."></p>
+      <p class="para review-only">학생이 출판 의뢰를 보내면 선생님 화면의 승인 대기에 쌓입니다. 링크와 내용을 확인하고 승인을 누르면 학생 책장에 바로 꽂힙니다. 승인 전에는 다섯 가지를 봅니다: 학년·반이 맞는지, 링크가 열리는지, 실명이나 부적절한 표현이 없는지, 관련 과학 개념이 3개 이상인지, 사용 방법이 순서대로 쓰여 있는지.</p>
+      <p class="para review-only"><a class="btn" data-href="links.previewShelf">미리보기 책장 열기</a></p>
+      <aside class="notes">
+        <p>스페이스바(또는 화면의 승인 단추): 책이 꽂힙니다. 한 번 더 누르면 처음으로 돌아갑니다.</p>
+        <p>교실에서는 대형 화면에 책장을 띄워 두고 승인하면, 책이 꽂히는 순간을 다 함께 볼 수 있습니다(교사용 책자 21쪽). 이어서 책장에 꽂힌 우리 책을 1분씩 소개합니다.</p>
+        <p>그림은 미리보기 책장(서울○○중학교 2학년 3반, 예시 자료)에 「보온병 설계실」 한 권을 그려 넣은 것입니다. 실제 학생 작품이 아닙니다.</p>
+      </aside>
+    </section>
+
+    <!-- 2부 4. 수업 영상: site/media 의 파일. 배포된 사이트에서는 안내 문구만 보인다 -->
+    <section class="scene std video-scene" id="p2-video" data-part="2" data-label="수업 영상">
+      <div class="video-head">
+        <h2 class="scene-title">수업 영상</h2>
+        <p class="video-cap">같은 협의체 송례중학교의 공개 수업</p>
+      </div>
+      <div class="video-box" data-video="media.lessonVideo" data-print="수업 영상 상영">
+        <p class="video-off">이 영상은 발표 현장에서 상영했습니다</p>
+      </div>
+      <p class="video-hint present-only">스페이스바로 재생하고 멈춥니다</p>
+      <aside class="notes">
+        <p>2분 28초. 2026. 11. 17. 송례중학교 3학년 연합 수업 "오늘은 여기, 출간 날!"입니다. 스페이스바로 재생/일시정지.</p>
+        <p>영상 파일은 이 노트북의 site/media 폴더에만 있고 인터넷에는 올라가지 않습니다.</p>
+      </aside>
+    </section>
+
+    <!-- ================= 3부. 함께 읽기 ================= -->
+
+    <!-- 3부 1. 북 페어 -->
+    <section class="scene field-scene part-open" id="p3-open" data-part="3" data-label="북 페어">
+      <header class="open-head" data-part-head></header>
+      <p class="open-sub">책장에 꽂힌 친구들의 책을 직접 조작하고, 개념을 근거로 리뷰를 남깁니다</p>
+      <ul class="open-points dash-list">
+        <li>한 명은 작가로 남고, 나머지는 독자가 되어 옮겨 갑니다</li>
+        <li>한 권에 5~6분, 직접 조작한 뒤 리뷰를 씁니다</li>
+        <li>쓴 리뷰는 그 책을 만든 모둠에게 읽어 줍니다</li>
+      </ul>
+      <p class="open-from">북 페어. 중간에 작가를 바꿔 모두가 작가와 독자를 경험합니다</p>
+      <p class="para review-only">모둠마다 자기 책을 기기에 펼쳐 둡니다. 전시대 역할입니다. 독자는 시계 방향으로 옮겨 가며 친구 책 3권을 조작하고 리뷰를 씁니다. 리뷰를 들은 모둠은 학생 책 16쪽 완간 소감의 "기억에 남는 말"에 적습니다.</p>
+      <aside class="notes">
+        <p>여러 반을 함께 보려면 주소 끝에 책장 코드를 쉼표로 이어 넣습니다(shelf.html?code=코드1,코드2). 대형 화면에 띄워 학년 북 페어처럼 열 수 있습니다.</p>
+        <p>마지막 5분에 완간 소감을 쓰게 합니다. "AI가 만든 것에서 우리가 직접 고친 것"을 떠올리게 하면 이 수업의 핵심이 정리됩니다.</p>
+      </aside>
+    </section>
+
+    <!-- 3부 2. 책을 펼친 모습 -->
+    <section class="scene std shot-scene" id="p3-book" data-part="3" data-label="책 펼쳐 읽기" style="--shot-w: 940px">
+      <h2 class="scene-title">책을 펼치면 이렇게 읽습니다</h2>
+      <div class="shot-row">
+        <button type="button" class="zoomable shot" data-zoom="img/screen-book.jpg" data-caption="선생님 예시 책 「단열 재료 비교」를 펼친 모습. 왼쪽은 책 정보, 오른쪽은 시뮬레이션">
+          <img src="img/screen-book.jpg" alt="책장에서 책 한 권을 펼친 화면. 왼쪽에 개발자의 의도, 사용 방법, 관련 과학 개념이 있고 오른쪽에 시뮬레이션이 있습니다" loading="lazy">
+        </button>
+        <ul class="dash-list shot-points">
+          <li>개발자의 의도와 사용 방법을 먼저 읽습니다</li>
+          <li>"시뮬레이션 열기"를 눌러 직접 조작합니다</li>
+          <li>관련 과학 개념을 근거로 리뷰를 씁니다</li>
+        </ul>
+      </div>
+      <p class="para review-only">그림은 선생님 예시 책 「단열 재료 비교」를 펼친 모습입니다. 학생 모둠의 책도 같은 모양으로 열립니다. 책 정보는 출판 의뢰서에 쓴 내용 그대로입니다. 그림을 누르면 크게 보입니다.</p>
+      <aside class="notes">
+        <p>학생 책 15쪽 리뷰 칸: 책 제목, 관련 과학 개념, 콘텐츠 기능 톺아보기(무엇을 바꿀 수 있는지), 알게 된 내용 정리하기("~할수록 ~"), 친구의 책 칭찬하기.</p>
+      </aside>
+    </section>
+
+    <!-- 3부 3. 리뷰 규칙 세 가지 -->
+    <section class="scene std cards rules" id="p3-review" data-part="3" data-label="리뷰 규칙">
+      <h2 class="scene-title">리뷰 규칙 세 가지</h2>
+      <div class="card-grid">
+        <article class="card"><div class="card-body"><p class="card-top"><strong>존중</strong></p><p class="card-desc">사람이 아니라 작품에 대해 말합니다.</p></div></article>
+        <article class="card"><div class="card-body"><p class="card-top"><strong>구체적</strong></p><p class="card-desc">"좋아요" 대신 어느 장면이 왜 좋았는지 씁니다.</p></div></article>
+        <article class="card"><div class="card-body"><p class="card-top"><strong>근거</strong></p><p class="card-desc">틀렸다고 생각되면 교과서나 화면의 숫자와 그래프를 근거로 씁니다.</p></div></article>
+      </div>
+      <p class="rules-foot">리뷰가 인기투표처럼 흐르지 않도록 별점이나 순위는 쓰지 않습니다</p>
+      <aside class="notes">
+        <p>과학 개념 오류를 지적하는 리뷰는 읽어 주기 전에 선생님이 먼저 보고, 성장의 기회가 되게 돕습니다.</p>
+      </aside>
+    </section>
+
+    <!-- 3부 4. 평가 기준표 요약 -->
+    <section class="scene std list-scene" id="p3-rubric" data-part="3" data-label="평가 기준표">
+      <div class="title-row">
+        <h2 class="scene-title">평가 기준표</h2>
+        <p class="lead">결과물만이 아니라 과정을 봅니다</p>
+      </div>
+      <ol class="row-list">
+        <li><strong>변인 설계</strong><span>학생 책 3~6쪽</span></li>
+        <li><strong>과학 개념의 정확성</strong><span>출판된 책</span></li>
+        <li><strong>수정 과정</strong><span>학생 책 10~12쪽, Talk Log</span></li>
+        <li><strong>책 소개와 소통</strong><span>학생 책 14쪽, 출판 의뢰서</span></li>
+        <li><strong>협력과 리뷰</strong><span>학생 책 7·15쪽, 모둠 대화</span></li>
+      </ol>
+      <p class="list-more">항목마다 잘함, 보통, 노력이 필요함의 세 단계로 봅니다. 자세한 내용은 교사용 책자 26쪽에 있습니다.</p>
+      <p class="para review-only">평가의 근거는 학생 책, 활동지와 모둠 대화, 출판된 책입니다. 선생님 화면에서 출판된 책 목록을 엑셀 파일(CSV)로 받을 수 있고, 활동지 명단에서 모둠별 대화와 Talk Log를 볼 수 있습니다.</p>
+      <aside class="notes">
+        <p>항목 이름 오른쪽은 평가 근거가 남는 곳입니다. 학교 평가 계획에 맞게 항목과 단계를 바꿔 쓰시라고 안내합니다.</p>
+      </aside>
+    </section>
+
+    <!-- 맺음말: talk.closingLine. 아래 띠는 parts 의 takeaway -->
+    <section class="scene closing" id="closing" data-part="3" data-label="맺음말" data-rail="off">
+      <p class="kicker">오늘 이야기를 한 줄로</p>
+      <div class="closing-main">
+        <h2 class="closing-line" data-bind="talk.closingLine" data-default="우리 반 모두의 탐구가 한 책장에 모입니다" data-fit="96,64,470"></h2>
+      </div>
+      <ol class="parts-band present-only" data-parts-band="takeaway"></ol>
+      <ul class="closing-list review-only" data-parts-list="takeaway"></ul>
+    </section>
+
+    <!-- ================= 4부. 직접 해 보기 ================= -->
+
+    <!-- 실습: 학생 책장과 선생님 화면을 한 장면에. 띄워 둔 채 각자 해 본다 -->
+    <section class="scene std try" id="practice" data-part="4" data-label="직접 해 보기">
+      <header class="try-head">
+        <p class="tag">실습</p>
+        <h2 class="try-title">학생이 되어 책장에 들어가 봅니다</h2>
+      </header>
+      <div class="try-shelf">
+        <article class="try-book is-student">
+          <div class="try-qr">
+            <div data-qr-of="links.trainingShelf" data-qr-label="실습용 학생 책장 QR"></div>
+          </div>
+          <div class="try-body">
+            <h3 class="try-who">학생 책장</h3>
+            <p class="try-code">
+              <span class="qr-small" data-bind="practice.shelfHost"></span>
+              <span class="qr-big" data-bind="practice.shelfCode"></span>
+            </p>
+            <ol class="num-steps">
+              <li><span class="num">1</span><p>예시 책을 눌러 <br>시뮬레이션 열기</p></li>
+              <li><span class="num">2</span><p>학생 활동지를 <br>이 기기에만 쓰기로 열기</p></li>
+              <li><span class="num">3</span><p>출판 의뢰하기에서 <br>의뢰서 살펴보기</p></li>
+            </ol>
+            <p class="try-open"><a class="btn" data-href="links.trainingShelf">실습용 책장 열기</a></p>
+          </div>
+        </article>
+        <article class="try-book is-teacher">
+          <h3 class="try-who">선생님 화면</h3>
+          <div class="try-teacher-qr" data-qr-of="links.teacherSite" data-qr-label="선생님 화면 QR"></div>
+          <p class="try-address"><a data-href="links.teacherSite" data-res-label="선생님 화면 열기"><span data-bind-host="links.teacherSite"></span></a></p>
+          <ul class="dash-list">
+            <li>로그인 없이 둘러보기로 모든 단추를 눌러 봅니다</li>
+            <li>구글로 로그인하면 바로 사용 신청을 할 수 있습니다</li>
+          </ul>
+        </article>
+      </div>
+      <p class="para review-only">발표에서는 참여자가 QR로 실습용 책장에 들어와 학생 입장에서 직접 해 보았습니다. 활동지를 "로그인하지 않고 이 기기에만 쓰기"로 열면 학번 없이 둘러볼 수 있고, 쓴 내용은 그 기기에만 남습니다.</p>
+      <aside class="notes">
+        <p>이 장면을 띄워 둔 채 각자 해 보게 합니다. 노트북은 주소를 직접 넣고(sci-shelf.netlify.app/c/ 뒤에 코드), 휴대폰은 QR을 찍습니다. 코드의 '-'는 빼고 넣어도 됩니다.</p>
+        <p>활동지 첫 화면 아래의 "로그인하지 않고 이 기기에만 쓰기"로 들어가면 학번 없이 열리고 서버에 남지 않습니다. 모둠 칸을 함께 쓰는 모습을 보려면 학번 5자리와 비밀번호 4자리로 들어가 같은 모둠 번호를 고릅니다.</p>
+        <p>출판 의뢰를 실제로 보내면 선생님 화면의 승인 대기에 쌓입니다. 끝난 뒤 정리합니다.</p>
+        <p>바로 신청하실 분: 선생님 화면 → 구글로 로그인 → 학교 이름과 성함을 적고 사용 신청. 승인되면 책장 만들기로 넘어갑니다.</p>
+      </aside>
+    </section>
+
+    <!-- 복습 모드에만 있는 장면: 발표가 끝난 뒤 직접 해 보기, 사용 신청 방법 -->
+    <section class="scene std review-only more" id="p4-more" data-part="4" data-label="발표 뒤 직접 해 보기">
+      <h2 class="scene-title">발표가 끝난 뒤 직접 해 보기</h2>
+      <p class="para">로그인 없이 눌러 볼 수 있는 연습용 화면이 두 가지 있습니다. 여기서 한 일은 학생에게 보이지 않습니다.</p>
+      <ul class="try-list">
+        <li>
+          <a class="btn" data-href="links.previewShelf">미리보기 책장 열기</a>
+          <span>학생 화면 연습용입니다.</span>
+        </li>
+        <li>
+          <a class="btn" data-href="links.tour">선생님 화면 둘러보기 열기</a>
+          <span>선생님 화면 연습용입니다. 승인과 명단 단추를 눌러 볼 수 있습니다.</span>
+        </li>
+      </ul>
+      <h3 class="sub-title">사용 신청 방법</h3>
+      <ol class="plain-steps">
+        <li>선생님 화면(<span data-bind-host="links.teacherSite"></span>)에서 구글로 로그인합니다.</li>
+        <li>사용 신청 화면에 학교 이름과 성함을 적고 사용 신청을 누릅니다.</li>
+        <li>승인되면 학교 이름, 성함, 책장 이름을 적어 책장을 만듭니다. 책장 코드가 자동으로 나옵니다.</li>
+        <li>학생에게 QR을 띄우거나 책장 코드를 알려 줍니다.</li>
+      </ol>
+      <p class="para">신청은 수업 1~2주 전에 해 두면 안심입니다. 자세한 순서는 교사용 수업 가이드 5~8쪽에 있습니다.</p>
+      <p class="para"><a class="btn btn-line" data-href="links.studentSite">학생 책장 첫 화면 열기</a></p>
+    </section>
+
+    <!-- ================= 마무리 ================= -->
+
+    <!-- 책자 두 권: 표지 그림 + 설명. "펼쳐 보기"는 site/media 에 파일이 있는 발표 노트북에서만 보인다 -->
+    <section class="scene std docs" id="books" data-part="end" data-label="책자 두 권">
+      <div class="doc-covers">
+        <button type="button" class="zoomable" data-zoom="img/book-teacher.jpg" data-caption="교사용 수업 가이드 표지">
+          <img src="img/book-teacher.jpg" alt="교사용 수업 가이드 표지. 남색 바탕에 책등 여섯 권이 서 있습니다" loading="lazy">
+        </button>
+        <button type="button" class="zoomable" data-zoom="img/book-student.jpg" data-caption="학생 책 표지">
+          <img src="img/book-student.jpg" alt="학생 책 표지" loading="lazy">
+        </button>
+      </div>
+      <div class="docs-body">
+        <h2 class="scene-title">책자 두 권</h2>
+        <dl class="doc-list">
+          <div>
+            <dt>교사용 수업 가이드 <small>28쪽</small></dt>
+            <dd>차시마다 예시 답, 발문, 45분 흐름, 사이트 조작을 담았습니다.</dd>
+            <dd class="doc-open present-only"><a class="btn" data-local="media.teacherBook" hidden>교사용 책자 펼쳐 보기</a></dd>
+          </div>
+          <div>
+            <dt>학생 책 <small>16쪽</small></dt>
+            <dd>예시 책 읽기부터 책장에 꽂기까지, 다섯 차시를 기록합니다.</dd>
+            <dd class="doc-open present-only"><a class="btn" data-local="media.studentBook" hidden>학생 책 펼쳐 보기</a></dd>
+          </div>
+        </dl>
+        <p class="docs-line">2026 과학탐구 선도학교 발전협의체에서 함께 만들었습니다</p>
+        <p class="docs-credit">개포중학교 김희진, 거원중학교 조승호, 송례중학교 이정연</p>
+        <p class="para review-only">책자는 표지만 실었습니다. 표지를 누르면 크게 보입니다. 처음 쓰시는 선생님은 교사용 수업 가이드 5쪽 "처음 시작하기"부터 보시면 됩니다.</p>
+      </div>
+      <aside class="notes">
+        <p>"펼쳐 보기" 단추는 이 노트북에서만 보입니다(site/media 폴더의 PDF를 새 탭으로 엽니다). 배포된 사이트에는 PDF를 올리지 않았습니다.</p>
+        <p>교사용 책자는 학생 책과 같은 쪽을 펼쳐 놓고 수업하도록 만들었습니다. 5쪽 "처음 시작하기"부터 보시라고 안내합니다. 사용 신청은 수업 1~2주 전에.</p>
+      </aside>
+    </section>
+
+    <!-- 자료 모음 (복습 모드 전용): 장면 속 바깥 링크가 부별로 저절로 모인다 -->
+    <section class="scene std resources review-only" id="resources" data-part="end" data-label="자료 모음">
+      <h2 class="scene-title">자료 모음</h2>
+      <p class="lead">이 사이트에 나온 링크를 한곳에 모았습니다. 모두 새 탭으로 열립니다.</p>
+      <div class="res-grid" data-auto-links></div>
+    </section>
+
+    <!-- 고맙습니다 + 사이트 QR -->
+    <section class="scene std contact" id="contact" data-part="end" data-label="다시 보기">
+      <div class="contact-body">
+        <h2 class="thanks">고맙습니다</h2>
+        <p class="contact-who">
+          <strong data-bind="talk.speaker"></strong>
+          <span data-hide-empty="talk.org">(<span data-bind="talk.org"></span>)</span>
+        </p>
+        <dl class="contact-list">
+          <div data-hide-empty="talk.contact"><dt>연락처</dt><dd data-bind="talk.contact"></dd></div>
+          <div><dt>이 사이트</dt><dd data-site-address></dd></div>
+        </dl>
+        <p class="para review-only">발표에서 쓴 화면을 그대로 옮겨 두었습니다. 이 주소로 언제든 다시 볼 수 있습니다.</p>
+      </div>
+      <div class="site-qr" data-site-qr></div>
+      <aside class="notes">
+        <p>QR은 이 사이트 주소입니다. 휴대폰으로 열면 스크롤해서 읽는 복습 모드로 열립니다.</p>
+      </aside>
+    </section>
+
+    <!-- 그림 크게 보기 -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="그림 크게 보기" hidden>
+      <img class="lightbox-img" alt="">
+      <p class="lightbox-cap"></p>
+      <button type="button" class="lightbox-prev">이전 장</button>
+      <button type="button" class="lightbox-next">다음 장</button>
+      <button type="button" class="lightbox-close">닫기</button>
+    </div>
+
+    <!-- 인터넷 주소로 발표 모드에 들어온 방문자를 위한 안내 (파일로 연 발표 노트북에서는 보이지 않음) -->
+    <p class="mode-switch" id="mode-switch">방향키 ← → 로 넘깁니다. <a href="?mode=review">스크롤해서 읽기</a></p>
+
+    <!-- 발표 모드: 화면 아래 진행 표시와 발표자 메모 -->
+    <footer class="rail" id="rail" aria-hidden="true">
+      <span class="rail-part" id="rail-part"></span>
+      <span class="rail-track" id="rail-track"></span>
+      <span class="rail-count" id="rail-count"></span>
+    </footer>
+    <div class="notes-panel" id="notes-panel" hidden></div>
+  </main>
+
+  <footer class="review-foot review-only">
+    <a href="?mode=present">발표 모드로 열기</a>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="lib/qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
